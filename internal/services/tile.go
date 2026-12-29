@@ -946,7 +946,7 @@ func (s *TileService) RefreshVectors(ctx context.Context) (int, error) {
 		return 0, nil
 	}
 
-	batchSize := 8
+	batchSize := 1
 	count := 0
 
 	for i := 0; i < len(allTiles); i += batchSize {
@@ -955,6 +955,19 @@ func (s *TileService) RefreshVectors(ctx context.Context) (int, error) {
 			end = len(allTiles)
 		}
 		chunk := allTiles[i:end]
+		if len(chunk) == 1 {
+			t := chunk[0]
+			docText := FormatTileDocumentText(t.Name, t.Language, t.Tags, t.Summary)
+			vec, err := s.ollama.GetEmbedding(ctx, docText, "document")
+			if err != nil {
+				continue
+			}
+			vecStr := db.VectorToString(vec)
+			if _, err := s.database.ExecContext(ctx, "UPDATE tiles SET embedding = $1::vector, updated_at = CURRENT_TIMESTAMP WHERE name = $2 AND language = $3", vecStr, t.Name, t.Language); err == nil {
+				count++
+			}
+			continue
+		}
 		docTexts := make([]string, len(chunk))
 		for j, t := range chunk {
 			docTexts[j] = FormatTileDocumentText(t.Name, t.Language, t.Tags, t.Summary)
