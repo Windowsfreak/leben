@@ -26,6 +26,7 @@ type DatabaseConfig struct {
 type EmbeddingConfig struct {
 	URL         string `yaml:"url"`
 	Model       string `yaml:"model"`
+	APIKey      string `yaml:"api_key"`
 	QueryPrefix string `yaml:"query_prefix"`
 	DocPrefix   string `yaml:"doc_prefix"`
 }
@@ -77,10 +78,11 @@ func Load(path string) (*Config, error) {
 			SSLMode:  "disable",
 		},
 		Embedding: EmbeddingConfig{
-			URL:         "http://localhost:11434",
-			Model:       "nomic-embed-text-v2-moe:latest",
-			QueryPrefix: "search_query: ",
-			DocPrefix:   "search_document: ",
+			URL:         "http://127.0.0.1:8089",
+			Model:       "harrier-oss-v1-270m",
+			APIKey:      "",
+			QueryPrefix: "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: ",
+			DocPrefix:   "",
 		},
 		LLM: LLMConfig{
 			URL:   "http://localhost:3001",

@@ -19,7 +19,7 @@ import (
 
 var ErrTileNotFound = errors.New("tile not found")
 
-const DefaultEmbeddingDim = 384
+const DefaultEmbeddingDim = db.EmbeddingDim
 
 type TileService struct {
 	cfg      *config.Config
@@ -48,8 +48,7 @@ func (s *TileService) SearchTiles(ctx context.Context, prefLang, queryStr string
 
 	queryStr = strings.TrimSpace(queryStr)
 	if queryStr != "" {
-		searchText := queryStr + " " + strings.ToUpper(prefLang)
-		queryVec, err := s.ollama.GetEmbedding(ctx, searchText, "query")
+		queryVec, err := s.ollama.GetEmbedding(ctx, queryStr, "query")
 		if err != nil {
 			// Fallback zero vector if embedding fails
 			queryVec = make([]float64, DefaultEmbeddingDim)
@@ -458,7 +457,7 @@ func (s *TileService) SaveTile(ctx context.Context, tile *models.Tile) error {
 	var vecStr string
 	if orig, err := s.GetTileExact(ctx, tile.Name, tile.Language, nil, true); err == nil && orig != nil {
 		oldDocText := FormatTileDocumentText(orig.Name, orig.Language, orig.Tags, orig.Summary)
-		if oldDocText == docText && len(orig.Embedding) > 0 {
+		if oldDocText == docText && len(orig.Embedding) == DefaultEmbeddingDim {
 			vecStr = db.VectorToString(orig.Embedding)
 		}
 	}
@@ -652,7 +651,7 @@ func (s *TileService) PatchTiles(ctx context.Context, patches []models.TilePatch
 		newDocText := FormatTileDocumentText(existing.Name, existing.Language, existing.Tags, existing.Summary)
 
 		var vecStr string
-		if oldDocText == newDocText && len(existing.Embedding) > 0 {
+		if oldDocText == newDocText && len(existing.Embedding) == DefaultEmbeddingDim {
 			vecStr = db.VectorToString(existing.Embedding)
 		} else {
 			vec, err := s.ollama.GetEmbedding(ctx, newDocText, "document")

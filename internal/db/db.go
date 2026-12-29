@@ -12,6 +12,9 @@ import (
 	"github.com/windowsfreak/leben/internal/models"
 )
 
+// EmbeddingDim is the vector dimension for the configured embedding model (Harrier-OSS-v1-270M).
+const EmbeddingDim = 640
+
 type DB struct {
 	*sql.DB
 }
@@ -52,7 +55,7 @@ func (db *DB) Migrate() error {
 	}
 
 	log.Println("Ensuring 'tiles' table...")
-	query := `
+	query := fmt.Sprintf(`
 		CREATE TABLE IF NOT EXISTS tiles (
 			id SERIAL PRIMARY KEY,
 			name VARCHAR(100) NOT NULL,
@@ -68,13 +71,13 @@ func (db *DB) Migrate() error {
 			secret VARCHAR(255) NOT NULL DEFAULT '',
 			accent_color VARCHAR(50) NOT NULL DEFAULT '#fbbf24',
 			background TEXT,
-			embedding vector(384),
+			embedding vector(%d),
 			sort_order INT NOT NULL DEFAULT 100,
 			created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			CONSTRAINT unique_name_language UNIQUE (name, language)
 		);
-	`
+	`, EmbeddingDim)
 	if _, err := db.Exec(query); err != nil {
 		return fmt.Errorf("failed to create tiles table: %w", err)
 	}
@@ -122,17 +125,21 @@ func (db *DB) Migrate() error {
 		log.Printf("Warning: device_grants index creation issue (non-fatal): %v", err)
 	}
 
-	// Check and migrate vector dimension to 384 if upgrading from 768 or another dimension
+	// Check and migrate vector dimension to EmbeddingDim (640) if upgrading from another dimension
 	var currentDim int
 	err := db.QueryRow("SELECT atttypmod FROM pg_attribute WHERE attrelid = 'tiles'::regclass AND attname = 'embedding';").Scan(&currentDim)
-	if err == nil && currentDim > 0 && currentDim != 384 {
-		log.Printf("Migrating tiles embedding column from dimension %d to 384...", currentDim)
-		_, _ = db.Exec("DROP INDEX IF EXISTS tiles_embedding_hnsw_idx;")
-		_, _ = db.Exec("UPDATE tiles SET embedding = NULL;")
-		if _, err := db.Exec("ALTER TABLE tiles ALTER COLUMN embedding TYPE vector(384);"); err != nil {
-			log.Printf("Warning: failed to alter embedding column to vector(384): %v", err)
+	if err == nil && currentDim > 0 && currentDim != EmbeddingDim {
+		log.Printf("Migrating tiles embedding column from dimension %d to %d...", currentDim, EmbeddingDim)
+		if _, err := db.Exec("DROP INDEX IF EXISTS tiles_embedding_hnsw_idx;"); err != nil {
+			log.Printf("Warning: failed to drop HNSW index before migration: %v", err)
+		}
+		if _, err := db.Exec("UPDATE tiles SET embedding = NULL;"); err != nil {
+			log.Printf("Warning: failed to clear existing embeddings before migration: %v", err)
+		}
+		if _, err := db.Exec(fmt.Sprintf("ALTER TABLE tiles ALTER COLUMN embedding TYPE vector(%d);", EmbeddingDim)); err != nil {
+			log.Printf("Warning: failed to alter embedding column to vector(%d): %v", EmbeddingDim, err)
 		} else {
-			log.Println("Successfully migrated tiles embedding column to vector(384). Tiles need vector refresh.")
+			log.Printf("Successfully migrated tiles embedding column to vector(%d). Tiles need vector refresh.", EmbeddingDim)
 		}
 	}
 
@@ -157,7 +164,7 @@ func (db *DB) Migrate() error {
 
 func VectorToString(v []float64) string {
 	if len(v) == 0 {
-		return "[0" + strings.Repeat(",0", 383) + "]"
+		return "[0" + strings.Repeat(",0", EmbeddingDim-1) + "]"
 	}
 	strs := make([]string, len(v))
 	for i, val := range v {

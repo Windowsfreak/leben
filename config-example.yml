@@ -15,8 +15,9 @@ database:
 
 embedding:
   url: "http://127.0.0.1:8089"
-  model: "ibm-granite/granite-embedding-97m-multilingual-r2"
-  query_prefix: ""
+  model: "harrier-oss-v1-270m"
+  api_key: "" # Optional bearer token matching llama-server --api-key-file
+  query_prefix: "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: "
   doc_prefix: ""
 
 llm:
