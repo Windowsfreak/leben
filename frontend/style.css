@@ -868,8 +868,8 @@ dialog[open]::backdrop {
     line-height: 1.5;
 }
 
-.lightbox-article li > strong:first-child:not(.inline),
-.lightbox-article li > em:first-child:not(.inline) {
+.lightbox-article li.lead-label > strong:first-child:not(.inline),
+.lightbox-article li.lead-label > em:first-child:not(.inline) {
     display: block;
     color: var(--text-primary);
     margin-bottom: 0.15rem;

@@ -678,6 +678,25 @@ function handleURLRouting() {
     }
 }
 
+// Tag list items whose first non-whitespace node is actually a <strong> or <em> element.
+// CSS :first-child ignores text nodes, which would break mid-sentence bold/italic phrases onto their own line.
+function markStructuredListItems(container) {
+    if (!container) return;
+    container.querySelectorAll('.lightbox-article li').forEach(li => {
+        let first = li.firstChild;
+        while (
+            first &&
+            ((first.nodeType === Node.TEXT_NODE && !first.textContent.trim()) ||
+                first.nodeType === Node.COMMENT_NODE)
+        ) {
+            first = first.nextSibling;
+        }
+        if (first && first.nodeType === Node.ELEMENT_NODE && (first.tagName === 'STRONG' || first.tagName === 'EM')) {
+            li.classList.add('lead-label');
+        }
+    });
+}
+
 // Open Lightbox details dialog
 function openLightbox(tile, updateHistory = true) {
     activeLightboxTile = tile;
@@ -734,6 +753,7 @@ function openLightbox(tile, updateHistory = true) {
             })
             .then(html => {
                 articleContainer.innerHTML = html;
+                markStructuredListItems(articleContainer);
                 tryRenderEditButton(tile, articleContainer);
                 loadSimilarTiles(tile.name, articleContainer);
             })
@@ -747,6 +767,7 @@ function openLightbox(tile, updateHistory = true) {
                         </div>
                     </div>
                 `;
+                markStructuredListItems(articleContainer);
                 tryRenderEditButton(tile, articleContainer);
                 loadSimilarTiles(tile.name, articleContainer);
             });
@@ -760,6 +781,7 @@ function openLightbox(tile, updateHistory = true) {
                 </div>
             </div>
         `;
+        markStructuredListItems(articleContainer);
         tryRenderEditButton(tile, articleContainer);
         loadSimilarTiles(tile.name, articleContainer);
     }
