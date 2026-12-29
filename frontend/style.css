@@ -821,7 +821,7 @@ dialog[open]::backdrop {
     width: 100%;
 }
 
-.lightbox-article ul > li:has(> a:first-child) {
+.lightbox-article ul > li:has(> a:first-child + .post-date:last-child) {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -831,7 +831,7 @@ dialog[open]::backdrop {
     width: 100%;
 }
 
-.lightbox-article ul > li:has(> a:first-child) > a:first-child {
+.lightbox-article ul > li:has(> a:first-child + .post-date:last-child) > a:first-child {
     flex: 1 1 auto;
     min-width: 0;
     white-space: nowrap;
